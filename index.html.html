@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>مسار الطائرة المسيرة</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --text:#172033;
+      --muted:#64748b;
+      --red:#ef4444;
+      --green:#22c55e;
+      --blue:#2563eb;
+      --purple:#7c3aed;
+      --orange:#f59e0b;
+      --border:#e5e7eb;
+      --shadow:0 12px 30px rgba(15,23,42,.10);
+    }
+    *{box-sizing:border-box}
+    html,body{
+      margin:0;
+      min-height:100%;
+      background:linear-gradient(180deg,#ffffff,#eef4ff);
+      color:var(--text);
+      font-family:Arial,Tahoma,sans-serif;
+      -webkit-tap-highlight-color:transparent;
+      overscroll-behavior:none;
+    }
+    body{
+      touch-action:manipulation;
+    }
+    header{
+      background:#fff;
+      padding:16px 12px;
+      text-align:center;
+      box-shadow:0 6px 18px rgba(15,23,42,.06);
+      position:sticky;
+      top:0;
+      z-index:20;
+    }
+    h1{margin:0;font-size:30px;font-weight:900}
+    header p{margin:6px 0 0;color:var(--muted);font-size:15px}
+    .wrap{
+      max-width:1150px;
+      margin:auto;
+      padding:14px;
+      display:grid;
+      grid-template-columns:1fr 310px;
+      gap:16px;
+      align-items:start;
+    }
+    .panel{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:24px;
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+    .stage{
+      position:relative;
+      height:560px;
+      border-radius:22px;
+      overflow:hidden;
+      border:1px solid #dbeafe;
+      background:
+        linear-gradient(rgba(37,99,235,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,.08) 1px, transparent 1px),
+        radial-gradient(circle at center,#fff 0%,#f7fbff 52%,#eaf3ff 100%);
+      background-size:44px 44px,44px 44px,100% 100%;
+    }
+    .axis{
+      position:absolute;
+      left:50%;
+      top:50%;
+      height:8px;
+      border-radius:999px;
+      transform-origin:0 50%;
+      z-index:1;
+      color:inherit;
+    }
+    .axis::after{
+      content:"";
+      position:absolute;
+      left:100%;
+      top:50%;
+      transform:translateY(-50%);
+      border-top:14px solid transparent;
+      border-bottom:14px solid transparent;
+      border-left:24px solid currentColor;
+    }
+    .xaxis{width:310px;background:var(--red);color:var(--red);transform:rotate(165deg)}
+    .yaxis{width:320px;background:var(--blue);color:var(--blue);transform:rotate(-16deg)}
+    .zaxis{width:270px;background:var(--green);color:var(--green);transform:rotate(-90deg)}
+    .label{
+      position:absolute;
+      font-size:42px;
+      font-weight:900;
+      z-index:2;
+      text-shadow:0 3px 0 rgba(255,255,255,.9);
+    }
+    .lx{color:var(--red);right:18%;bottom:18%}
+    .ly{color:var(--blue);left:18%;bottom:18%}
+    .lz{color:var(--green);left:50%;top:8%;transform:translateX(-50%)}
+    .origin{
+      position:absolute;
+      left:50%;
+      top:50%;
+      width:16px;
+      height:16px;
+      border-radius:50%;
+      background:#111827;
+      transform:translate(-50%,-50%);
+      z-index:4;
+    }
+    .path{
+      position:absolute;
+      left:50%;
+      top:50%;
+      height:3px;
+      width:0;
+      background:#111827;
+      transform-origin:0 50%;
+      z-index:3;
+      opacity:.75;
+      border-radius:999px;
+      transition:width .35s ease, transform .35s ease;
+    }
+    .drone{
+      position:absolute;
+      width:150px;
+      height:150px;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      transition:transform .35s ease;
+      z-index:6;
+      filter:drop-shadow(0 20px 14px rgba(15,23,42,.23));
+      pointer-events:none;
+    }
+    .arm{
+      position:absolute;
+      left:50%;
+      top:50%;
+      width:132px;
+      height:9px;
+      background:#303847;
+      border-radius:999px;
+      transform-origin:center;
+    }
+    .arm.one{transform:translate(-50%,-50%) rotate(35deg)}
+    .arm.two{transform:translate(-50%,-50%) rotate(-35deg)}
+    .body{
+      position:absolute;
+      left:50%;
+      top:50%;
+      width:68px;
+      height:52px;
+      transform:translate(-50%,-50%);
+      background:linear-gradient(145deg,#111827,#2f3746 55%,#f8fafc 56%,#e5e7eb 80%,#111827 81%);
+      border-radius:18px;
+      border:3px solid #111827;
+      z-index:3;
+    }
+    .rotor{
+      position:absolute;
+      width:42px;
+      height:42px;
+      background:#111827;
+      border:5px solid #273244;
+      border-radius:50%;
+      z-index:4;
+    }
+    .r1{left:0;top:18px}.r2{right:0;top:18px}.r3{left:0;bottom:18px}.r4{right:0;bottom:18px}
+    .rotor::before,.rotor::after{
+      content:"";
+      position:absolute;
+      left:50%;
+      top:50%;
+      width:75px;
+      height:11px;
+      background:#111827;
+      border-radius:999px;
+      transform:translate(-50%,-50%) rotate(10deg);
+    }
+    .rotor::after{transform:translate(-50%,-50%) rotate(100deg);background:#2d3748}
+    .info h2{margin:0 0 12px;font-size:23px}
+    .info p{line-height:1.8;color:#334155;margin:0 0 12px}
+    .coords{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:10px;
+      margin:12px 0;
+    }
+    .coord{
+      background:#f8fafc;
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:12px 5px;
+      text-align:center;
+      font-size:27px;
+      font-weight:900;
+    }
+    .coord small{display:block;font-size:14px;margin-bottom:5px}
+    .math{
+      direction:ltr;
+      text-align:center;
+      font-size:18px;
+      font-weight:900;
+      background:#f8fafc;
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:12px;
+      margin-top:10px;
+    }
+    .goal{
+      background:#f0fdf4;
+      color:#166534;
+      border:1px solid #bbf7d0;
+      border-radius:16px;
+      padding:12px;
+      font-weight:900;
+      text-align:center;
+      margin-top:12px;
+    }
+    .controller{
+      margin-top:16px;
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:24px;
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+    .controller h2{
+      margin:0 0 14px;
+      text-align:center;
+      font-size:24px;
+    }
+    .control-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:16px;
+      align-items:center;
+    }
+    .dpad{
+      width:235px;
+      max-width:100%;
+      margin:auto;
+      display:grid;
+      grid-template-columns:74px 74px 74px;
+      grid-template-rows:74px 74px 74px;
+      gap:8px;
+      justify-content:center;
+      direction:ltr;
+    }
+    .btn{
+      border:0;
+      border-radius:20px;
+      background:#f8fafc;
+      border:2px solid #dbe3ef;
+      color:#172033;
+      font-size:28px;
+      font-weight:900;
+      cursor:pointer;
+      touch-action:manipulation;
+      user-select:none;
+      -webkit-user-select:none;
+      box-shadow:0 8px 16px rgba(15,23,42,.08);
+    }
+    .btn:active{transform:scale(.94);background:#e0f2fe}
+    .btn.red{border-color:rgba(239,68,68,.55);color:var(--red)}
+    .btn.blue{border-color:rgba(37,99,235,.55);color:var(--blue)}
+    .btn.green{border-color:rgba(34,197,94,.55);color:var(--green)}
+    .up{grid-column:2;grid-row:1}
+    .left{grid-column:1;grid-row:2}
+    .center{grid-column:2;grid-row:2;background:#111827;color:#fff;font-size:15px;line-height:1.4}
+    .right{grid-column:3;grid-row:2}
+    .down{grid-column:2;grid-row:3}
+    .altitude{
+      display:grid;
+      grid-template-rows:74px 74px;
+      gap:12px;
+      align-content:center;
+    }
+    .altitude .btn{
+      font-size:22px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+    }
+    .bottom-actions{
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:12px;
+      margin-top:14px;
+    }
+    .action{
+      padding:16px 8px;
+      border-radius:18px;
+      font-size:18px;
+      font-weight:900;
+      border:0;
+      cursor:pointer;
+      touch-action:manipulation;
+    }
+    .reset{background:#fff7ed;color:#d97706;border:2px solid rgba(245,158,11,.45)}
+    .start{background:linear-gradient(180deg,#2fd465,#16a34a);color:#fff}
+    .auto{background:#eff6ff;color:#1d4ed8;border:2px solid rgba(37,99,235,.45)}
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:16px;
+      transform:translateX(-50%);
+      background:#111827;
+      color:#fff;
+      padding:13px 16px;
+      border-radius:18px;
+      box-shadow:0 20px 50px rgba(0,0,0,.25);
+      z-index:100;
+      display:none;
+      max-width:92%;
+      text-align:center;
+      line-height:1.6;
+    }
+    .toast.show{display:block}
+    @media(max-width:900px){
+      .wrap{grid-template-columns:1fr}
+      .stage{height:520px}
+      .control-grid{grid-template-columns:1fr}
+      .altitude{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+    }
+    @media(max-width:520px){
+      h1{font-size:22px}
+      .wrap{padding:10px}
+      .stage{height:430px}
+      .xaxis{width:235px}
+      .yaxis{width:245px}
+      .zaxis{width:210px}
+      .drone{width:125px;height:125px}
+      .arm{width:110px}
+      .rotor{width:36px;height:36px}
+      .body{width:58px;height:45px}
+      .dpad{
+        grid-template-columns:64px 64px 64px;
+        grid-template-rows:64px 64px 64px;
+      }
+      .btn{font-size:24px;border-radius:18px}
+      .bottom-actions{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>مسار الطائرة المسيرة</h1>
+  <p>Drone Basis Vectors</p>
+</header>
+
+<main class="wrap">
+  <section>
+    <div class="panel">
+      <div class="stage" id="stage">
+        <div class="axis xaxis"></div>
+        <div class="axis yaxis"></div>
+        <div class="axis zaxis"></div>
+        <div class="label lx">X</div>
+        <div class="label ly">Y</div>
+        <div class="label lz">Z</div>
+        <div class="origin"></div>
+        <div class="path" id="path"></div>
+
+        <div class="drone" id="drone">
+          <div class="arm one"></div>
+          <div class="arm two"></div>
+          <div class="rotor r1"></div>
+          <div class="rotor r2"></div>
+          <div class="rotor r3"></div>
+          <div class="rotor r4"></div>
+          <div class="body"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controller">
+      <h2>🎮 لوحة التحكم</h2>
+      <div class="control-grid">
+        <div class="dpad">
+          <button class="btn blue up" data-axis="y" data-delta="1">↑</button>
+          <button class="btn red left" data-axis="x" data-delta="-1">←</button>
+          <button class="btn center" id="originBtn">نقطة<br>الأصل</button>
+          <button class="btn red right" data-axis="x" data-delta="1">→</button>
+          <button class="btn blue down" data-axis="y" data-delta="-1">↓</button>
+        </div>
+        <div class="altitude">
+          <button class="btn green" data-axis="z" data-delta="1">⬆️ ارتفاع Z+</button>
+          <button class="btn green" data-axis="z" data-delta="-1">⬇️ نزول Z-</button>
+        </div>
+      </div>
+
+      <div class="bottom-actions">
+        <button class="action reset" id="reset">↻ إعادة الضبط</button>
+        <button class="action start" id="start">▶ ابدأ</button>
+        <button class="action auto" id="auto">🚁 مثال تلقائي</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel info">
+    <h2>📍 الإحداثيات الحالية</h2>
+    <div class="coords">
+      <div class="coord"><small style="color:var(--red)">X</small><span id="xVal">0</span></div>
+      <div class="coord"><small style="color:var(--blue)">Y</small><span id="yVal">0</span></div>
+      <div class="coord"><small style="color:var(--green)">Z</small><span id="zVal">0</span></div>
+    </div>
+
+    <h2>📏 المسافة من الأصل</h2>
+    <div class="math"><span id="dist">0.00</span> وحدة</div>
+
+    <h2 style="margin-top:18px">🧮 المتجه</h2>
+    <div class="math" id="vector">v = 0i + 0j + 0k</div>
+
+    <div class="goal">الهدف: الوصول إلى النقطة (4 , 3 , 5)</div>
+
+    <h2 style="margin-top:18px">💡 الفكرة</h2>
+    <p>تحريك الطائرة يمينًا ويسارًا يغيّر X، والتحريك للأمام والخلف يغيّر Y، والارتفاع والنزول يغيّر Z.</p>
+    <p>كل تغيّر يظهر مباشرة في الإحداثيات والمتجه.</p>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const state = {x:0,y:0,z:0};
+  const target = {x:4,y:3,z:5};
+
+  const drone = document.getElementById("drone");
+  const path = document.getElementById("path");
+  const xVal = document.getElementById("xVal");
+  const yVal = document.getElementById("yVal");
+  const zVal = document.getElementById("zVal");
+  const dist = document.getElementById("dist");
+  const vector = document.getElementById("vector");
+  const toast = document.getElementById("toast");
+
+  function show(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(()=>toast.classList.remove("show"), 1500);
+  }
+
+  function clamp(n,min,max){ return Math.max(min, Math.min(max,n)); }
+
+  function update(){
+    state.x = clamp(state.x,-5,5);
+    state.y = clamp(state.y,-5,5);
+    state.z = clamp(state.z,0,6);
+
+    const px = state.x * 34 + state.y * -16;
+    const py = state.y * -22 + state.x * 5 - state.z * 32;
+
+    drone.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px)) scale(${1 + state.z * .035})`;
+
+    const len = Math.sqrt(px*px + py*py);
+    const angle = Math.atan2(py, px) * 180 / Math.PI;
+    path.style.width = `${len}px`;
+    path.style.transform = `rotate(${angle}deg)`;
+
+    xVal.textContent = state.x;
+    yVal.textContent = state.y;
+    zVal.textContent = state.z;
+    dist.textContent = Math.sqrt(state.x*state.x + state.y*state.y + state.z*state.z).toFixed(2);
+    vector.textContent = `v = ${state.x}i + ${state.y}j + ${state.z}k`;
+
+    if(state.x === target.x && state.y === target.y && state.z === target.z){
+      show("🎉 ممتاز! وصلتي إلى النقطة (4 , 3 , 5)");
+    }
+  }
+
+  function move(axis, delta){
+    const before = state[axis];
+    state[axis] += Number(delta);
+    update();
+
+    if(before === state[axis]){
+      show("وصلتي للحد في هذا الاتجاه.");
+    } else {
+      show(`تحرك محور ${axis.toUpperCase()} إلى ${state[axis]}`);
+    }
+  }
+
+  document.querySelectorAll("[data-axis]").forEach(btn=>{
+    btn.addEventListener("click", e=>{
+      e.preventDefault();
+      e.stopPropagation();
+      move(btn.dataset.axis, btn.dataset.delta);
+    }, {passive:false});
+
+    btn.addEventListener("touchstart", e=>{
+      e.preventDefault();
+    }, {passive:false});
+  });
+
+  document.getElementById("reset").addEventListener("click", ()=>{
+    state.x=0; state.y=0; state.z=0;
+    update();
+    show("رجعت الطائرة إلى نقطة الأصل");
+  });
+
+  document.getElementById("originBtn").addEventListener("click", ()=>{
+    state.x=0; state.y=0; state.z=0;
+    update();
+    show("نقطة الأصل: (0 , 0 , 0)");
+  });
+
+  document.getElementById("start").addEventListener("click", ()=>{
+    show("استخدمي لوحة التحكم تحت الطائرة");
+  });
+
+  document.getElementById("auto").addEventListener("click", async ()=>{
+    state.x=0; state.y=0; state.z=0;
+    update();
+    const seq = [
+      ["x",1],["x",1],["x",1],["x",1],
+      ["y",1],["y",1],["y",1],
+      ["z",1],["z",1],["z",1],["z",1],["z",1]
+    ];
+    for(const [a,d] of seq){
+      await new Promise(r=>setTimeout(r,230));
+      move(a,d);
+    }
+  });
+
+  update();
+</script>
+</body>
+</html>
